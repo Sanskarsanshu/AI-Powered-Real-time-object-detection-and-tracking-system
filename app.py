@@ -1,9 +1,10 @@
 # =============================================================================
 # AI Vision Tracker Pro — Streamlit Application
 # =============================================================================
-# Production-grade dashboard with real-time video feed, advanced analytics,
-# zone intrusion detection, line-crossing counting, heatmap overlay,
-# speed estimation, face blur, recording, screenshots, and live charts.
+# Production-grade, cloud-ready dashboard with real-time video feed, advanced
+# analytics, zone intrusion, line-crossing, heatmap, speed estimation,
+# face blur, recording, screenshots, and live charts.
+# Optimized for Lightning AI deployment.
 # =============================================================================
 
 import streamlit as st
@@ -11,8 +12,14 @@ import cv2
 import numpy as np
 from PIL import Image
 import os
+import sys
 import time
 import tempfile
+
+# ── Cloud environment detection ──────────────────────────────────────────────
+IS_CLOUD = os.environ.get("LIGHTNING_CLOUD_URL") is not None or \
+           os.environ.get("LIGHTNING_STUDIO_ID") is not None or \
+           not os.path.exists("/dev/video0") if sys.platform == "linux" else False
 
 from detector import YOLOv8Detector
 from tracker import TrackerManager
@@ -253,7 +260,11 @@ with st.sidebar:
 
     # ── Source ───────────────────────────────────────────────
     st.markdown("#### 📹 Source")
-    source_type = st.radio("Input", ["Webcam", "Video File"], horizontal=True)
+    if IS_CLOUD:
+        source_type = "Video File"
+        st.info("Cloud environment detected — using video upload mode.", icon="☁️")
+    else:
+        source_type = st.radio("Input", ["Webcam", "Video File"], horizontal=True)
     video_file = None
     if source_type == "Video File":
         video_file = st.file_uploader("Upload video", type=["mp4", "avi", "mov", "mkv", "webm"])
@@ -320,8 +331,13 @@ if stop_btn:
 def load_detector(model_name):
     return YOLOv8Detector(model_name)
 
-detector = load_detector(model_choice)
-class_names = detector.get_classes()
+try:
+    detector = load_detector(model_choice)
+    class_names = detector.get_classes()
+except Exception as e:
+    st.error(f"Failed to load model `{model_choice}`: {e}")
+    st.info("The model weights will be auto-downloaded on first run. Please ensure you have internet access.")
+    st.stop()
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -377,6 +393,10 @@ with tab_info:
 if st.session_state.running:
     # ── Resolve source ───────────────────────────────────────
     if source_type == "Webcam":
+        if IS_CLOUD:
+            st.error("Webcam is not available in cloud environments. Please upload a video file.")
+            st.session_state.running = False
+            st.stop()
         source = 0
     else:
         if video_file is None:
@@ -384,15 +404,25 @@ if st.session_state.running:
             st.session_state.running = False
             st.stop()
         # Write uploaded bytes to a temp file
-        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".mp4")
-        tmp.write(video_file.read())
-        tmp.close()  # Close the file so OpenCV can read it (important on Windows!)
-        source = tmp.name
+        try:
+            tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".mp4")
+            tmp.write(video_file.read())
+            tmp.close()
+            source = tmp.name
+        except Exception as e:
+            st.error(f"Failed to save uploaded video: {e}")
+            st.session_state.running = False
+            st.stop()
 
     # ── Initialize components ────────────────────────────────
-    processor = VideoStreamProcessor(source)
-    if not processor.is_opened():
-        st.error(f"❌ Failed to open video source: {source}")
+    try:
+        processor = VideoStreamProcessor(source)
+        if not processor.is_opened():
+            st.error(f"❌ Failed to open video source. The file may be corrupted or in an unsupported format.")
+            st.session_state.running = False
+            st.stop()
+    except Exception as e:
+        st.error(f"❌ Video initialization error: {e}")
         st.session_state.running = False
         st.stop()
 
@@ -566,27 +596,32 @@ if st.session_state.running:
 
 elif not st.session_state.running:
     # Show a welcome / idle state
+    env_label = "☁️ Cloud" if IS_CLOUD else "💻 Local"
     st.markdown("""
-    <div style="text-align:center; padding: 4rem 2rem; 
-                background: linear-gradient(135deg, #111827 0%, #0a0e17 100%);
-                border: 1px solid rgba(255,255,255,0.06); border-radius: 16px;
+    <div style="text-align:center; padding: 4rem 2rem;
+                background: #111827;
+                border: 1px solid #1F2937; border-radius: 12px;
                 margin: 1rem 0;">
-        <div style="font-size: 4rem; margin-bottom: 1rem;">🎯</div>
-        <h2 style="color: #00d4bb; margin-bottom: 0.5rem;">Ready to Detect</h2>
-        <p style="color: #94a3b8; font-size: 1.05rem; max-width: 500px; margin: 0 auto;">
-            Select your video source and configure detection parameters in the sidebar, 
-            then press <strong style="color:#00d4bb;">▶️ Start</strong> to begin real-time tracking.
+        <div style="font-size: 3.5rem; margin-bottom: 1rem;">🎯</div>
+        <h2 style="color: #F3F4F6; margin-bottom: 0.5rem; font-weight: 700;">Ready to Detect</h2>
+        <p style="color: #94A3B8; font-size: 1rem; max-width: 500px; margin: 0 auto;">
+            Upload a video file and configure detection parameters in the sidebar,
+            then press <strong style="color:#3B82F6;">▶️ Start</strong> to begin real-time tracking.
         </p>
-        <div style="margin-top: 2rem; display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap;">
-            <div class="stat-card" style="min-width: 140px;">
+        <div style="margin-top: 2rem; display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap;">
+            <div class="stat-card" style="min-width: 130px;">
                 <h4>Model</h4>
                 <div class="value" style="font-size:1rem;">""" + model_choice.replace('.pt','').upper() + """</div>
             </div>
-            <div class="stat-card" style="min-width: 140px;">
+            <div class="stat-card" style="min-width: 130px;">
                 <h4>Device</h4>
                 <div class="value" style="font-size:1rem;">""" + detector.device.upper() + """</div>
             </div>
-            <div class="stat-card" style="min-width: 140px;">
+            <div class="stat-card" style="min-width: 130px;">
+                <h4>Environment</h4>
+                <div class="value" style="font-size:1rem;">""" + env_label + """</div>
+            </div>
+            <div class="stat-card" style="min-width: 130px;">
                 <h4>Classes</h4>
                 <div class="value" style="font-size:1rem;">80 COCO</div>
             </div>

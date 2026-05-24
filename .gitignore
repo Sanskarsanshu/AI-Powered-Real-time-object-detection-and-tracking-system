@@ -3,15 +3,12 @@ __pycache__/
 *.pyo
 *.pyd
 
-# Models
+# Models (auto-downloaded at runtime)
 models/
-*.pt
 
 # Outputs
 output/
 *.mp4
-*.jpg
-*.png
 *.avi
 
 # Environments
@@ -23,3 +20,16 @@ env/
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Lightning AI
+.lightning/
+lightning_logs/

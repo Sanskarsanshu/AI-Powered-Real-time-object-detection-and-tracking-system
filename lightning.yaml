@@ -1,0 +1,31 @@
+# Lightning AI Studio Configuration
+# ==================================
+# This file configures the Lightning AI environment for deployment.
+
+name: ai-vision-tracker-pro
+description: Real-Time Object Detection and Tracking System with YOLOv8
+
+# Machine configuration
+machine:
+  gpu: L4        # Options: T4, L4, A10G, A100
+  num_machines: 1
+
+# System dependencies
+system:
+  packages:
+    - libgl1-mesa-glx
+    - libglib2.0-0
+    - libsm6
+    - libxext6
+    - libxrender-dev
+    - ffmpeg
+
+# Python environment
+env:
+  python_version: "3.10"
+  pip:
+    - -r requirements.txt
+
+# Streamlit entry point
+run: |
+  streamlit run app.py --server.port 8000 --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false

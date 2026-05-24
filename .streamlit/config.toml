@@ -1,0 +1,17 @@
+# Streamlit Cloud Configuration
+# ==============================
+[server]
+port = 8000
+address = "0.0.0.0"
+headless = true
+maxUploadSize = 500
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+primaryColor = "#3B82F6"
+backgroundColor = "#0B0F14"
+secondaryBackgroundColor = "#111827"
+textColor = "#F3F4F6"
+font = "sans serif"

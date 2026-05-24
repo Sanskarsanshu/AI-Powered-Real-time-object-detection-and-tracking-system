@@ -203,7 +203,7 @@ def overlay_heatmap(frame, heatmap_accumulator, alpha=0.45):
 # ─── HUD / Dashboard overlay ────────────────────────────────────────────────
 
 def draw_dashboard(frame, fps, total_count, frame_count_dict, recording=False, alert_text=None):
-    """Draws a modern sci-fi style HUD bar at the top of the frame."""
+    """Draws a professional SOC-style HUD bar at the top of the frame."""
     h, w = frame.shape[:2]
     hud_h = UI_SETTINGS["hud_height"]
 
@@ -212,34 +212,34 @@ def draw_dashboard(frame, fps, total_count, frame_count_dict, recording=False, a
     cv2.rectangle(overlay, (0, 0), (w, hud_h), UI_SETTINGS["bg_color"], -1)
     cv2.addWeighted(overlay, UI_SETTINGS["alpha"], frame, 1 - UI_SETTINGS["alpha"], 0, frame)
 
-    # Neon accent line under HUD
-    cv2.line(frame, (0, hud_h), (w, hud_h), (0, 212, 187), 1, cv2.LINE_AA)
+    # Subtle separator line under HUD (#1F2937)
+    cv2.line(frame, (0, hud_h), (w, hud_h), (55, 41, 31), 1, cv2.LINE_AA)
 
     font = cv2.FONT_HERSHEY_SIMPLEX
-    cyan = (187, 212, 0)  # BGR for cyan-ish
-    white = (255, 255, 255)
+    muted = (184, 163, 148)   # #94A3B8 in BGR
+    white = (246, 244, 243)   # #F3F4F6 in BGR
 
-    # FPS (with color coding)
-    fps_color = (0, 255, 100) if fps >= 20 else (0, 200, 255) if fps >= 10 else (0, 80, 255)
-    cv2.putText(frame, f"FPS {fps:.1f}", (15, 28), font, 0.65, fps_color, 2, cv2.LINE_AA)
+    # FPS (SOC color coding: green >=20, amber >=10, red <10)
+    fps_color = (129, 185, 16) if fps >= 20 else (11, 158, 245) if fps >= 10 else (68, 68, 239)
+    cv2.putText(frame, f"FPS {fps:.1f}", (15, 28), font, 0.55, fps_color, 1, cv2.LINE_AA)
 
     # Total unique objects
-    cv2.putText(frame, f"TRACKED  {total_count}", (15, 55), font, 0.55, cyan, 1, cv2.LINE_AA)
+    cv2.putText(frame, f"TRACKED  {total_count}", (150, 28), font, 0.45, muted, 1, cv2.LINE_AA)
 
     # Per-class counts
-    x_off = 200
+    x_off = 320
     for cls_name, count in sorted(frame_count_dict.items(), key=lambda x: -x[1]):
         if count > 0 and x_off < w - 120:
-            cv2.putText(frame, f"{cls_name}: {count}", (x_off, 28), font, 0.55, white, 1, cv2.LINE_AA)
-            x_off += 130
+            cv2.putText(frame, f"{cls_name}: {count}", (x_off, 28), font, 0.45, white, 1, cv2.LINE_AA)
+            x_off += 120
 
     # Recording indicator
     if recording:
-        cv2.circle(frame, (w - 30, 25), 8, (0, 0, 255), -1)
-        cv2.putText(frame, "REC", (w - 70, 30), font, 0.5, (0, 0, 255), 2, cv2.LINE_AA)
+        cv2.circle(frame, (w - 30, 20), 6, (68, 68, 239), -1)
+        cv2.putText(frame, "REC", (w - 65, 25), font, 0.45, (68, 68, 239), 1, cv2.LINE_AA)
 
     # Alert banner
     if alert_text:
-        cv2.putText(frame, alert_text, (15, hud_h + 25), font, 0.6, (0, 0, 255), 2, cv2.LINE_AA)
+        cv2.putText(frame, alert_text, (15, hud_h + 20), font, 0.5, (68, 68, 239), 1, cv2.LINE_AA)
 
     return frame
